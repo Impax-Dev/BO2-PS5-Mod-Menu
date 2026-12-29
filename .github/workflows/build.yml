@@ -7,12 +7,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install PS5 Payload SDK
         run: |
-          sudo apt-get update && sudo apt-get install -y clang lld llvm make curl unzip tar jq
-          URL=$(curl -s https://github.com | jq -r '.assets[0].browser_download_url')
-          echo "Downloading $URL"
-          curl -L "$URL" -o sdk_pkg
-          sudo mkdir -p /opt/ps5-payload-sdk
-          sudo unzip -q sdk_pkg -d /opt/ps5-payload-sdk || sudo tar -xf sdk_pkg -C /opt/ps5-payload-sdk
+          sudo apt-get update && sudo apt-get install -y clang lld llvm make cmake git
+          git clone --depth 1 https://github.com /tmp/sdk
+          cd /tmp/sdk
+          sudo PREFIX=/opt/ps5-payload-sdk make install
       - name: Compile Payload
         env:
           PS5_PAYLOAD_SDK: /opt/ps5-payload-sdk
@@ -23,4 +21,5 @@ jobs:
         with:
           name: DeadOps-PS5-1440
           path: deadops-ps5/payload/*.elf
+
 
