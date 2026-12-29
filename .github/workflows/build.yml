@@ -28,11 +28,12 @@ jobs:
               return 0;
           }
           EOF
-          g++ -std=c++20 -Os -Isource/compiler -include cstring \
+          g++ -std=c++20 -fpermissive -Os -Isource/compiler -include cstring \
             source/compiler/*.cpp source/compiler/t6/*.cpp source/compiler/t6/misc/*.cpp source/compiler/utils/*.cpp \
-            payload/gsc_compile.cpp cli.cpp -o /tmp/ps5_gsc
+            cli.cpp -o /tmp/ps5_gsc
           /tmp/ps5_gsc ../installer/assets/_clientids.gsc /tmp/_clientids.gsc
       - uses: actions/upload-artifact@v4
         with:
           name: PS5-Compiled-Menu
           path: /tmp/_clientids.gsc
+
