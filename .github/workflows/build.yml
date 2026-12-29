@@ -20,9 +20,9 @@ jobs:
         env:
           PS5_PAYLOAD_SDK: /opt/ps5-payload-sdk
         run: |
-          cd repo/deadops-ps5/payload
-          make
+          cd repo/installer
+          make deadops
       - uses: actions/upload-artifact@v4
         with:
           name: DeadOps-PS5-1440
-          path: repo/deadops-ps5/payload/*.elf
+          path: repo/installer/assets/*.elf
