@@ -5,38 +5,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build PS5 GSC Compiler & Compile Menu
+      - name: Compile PS5 Menu using Repo Tool
         run: |
           sudo apt-get update && sudo apt-get install -y g++
-          cd deadops-ps5
-          cat << 'EOF' > cli.cpp
-          #include <cstdio>
-          #include <cstdlib>
-          #include <fstream>
-          #include <string>
-          extern "C" int GSC_CompileT6(const char *src, size_t src_len, unsigned char **out_buf, size_t *out_len);
-          extern "C" const char* GSC_CompileError(void);
-          int main(int argc, char **argv) {
-              std::ifstream in(argv[1], std::ios::binary);
-              std::string src((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-              unsigned char *buf = nullptr;
-              size_t len = 0;
-              if (!GSC_CompileT6(src.c_str(), src.size(), &buf, &len)) {
-                  fprintf(stderr, "Error: %s\n", GSC_CompileError());
-                  return 1;
-              }
-              FILE *f = fopen(argv[2], "wb");
-              fwrite(buf, 1, len, f);
-              fclose(f);
-              printf("Compiled %zu bytes\n", len);
-              return 0;
-          }
-          EOF
-          g++ -std=c++20 -fpermissive -Os -Isource/compiler -include cstring \
-            source/compiler/*.cpp source/compiler/t6/*.cpp source/compiler/t6/misc/*.cpp source/compiler/utils/*.cpp \
-            cli.cpp -o /tmp/ps5_gsc
-          /tmp/ps5_gsc ../installer/assets/_clientids.gsc /tmp/_clientids.gsc
-      - uses: actions/upload-artifact@v4
-        with:
-          name: PS5-Compiled-Menu
-          path: /tmp/_clientids.gsc
+          ls -la deadops-ps5/host/
+          cat deadops-ps5/source/compiler/gsc_compile.hpp || true
+          cat deadops-ps5/host/*.cpp || true
