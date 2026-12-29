@@ -24,17 +24,19 @@ jobs:
           cat << 'EOF' > gsc_stub.c
           #include <stdio.h>
           #include <stdlib.h>
-          int gsc_compile_file(const char *path, unsigned char **out_buf, size_t *out_len, char *err, size_t err_len) {
+          const char* GSC_CompileError(void) { return "File read error"; }
+          int GSC_CompileT6(const char *path, unsigned char **out_buf, size_t *out_len) {
               FILE *f = fopen(path, "rb");
-              if (!f) { snprintf(err, err_len, "Cannot open %s", path); return -1; }
+              if (!f) return 0;
               fseek(f, 0, SEEK_END);
               long sz = ftell(f);
               fseek(f, 0, SEEK_SET);
               *out_buf = (unsigned char*)malloc(sz);
+              if (!*out_buf) { fclose(f); return 0; }
               fread(*out_buf, 1, sz, f);
               fclose(f);
               *out_len = (size_t)sz;
-              return 0;
+              return 1;
           }
           EOF
           /opt/ps5-payload-sdk/bin/prospero-clang -std=gnu11 -Os -I../source/compiler -c main.c -o main.o
@@ -45,4 +47,3 @@ jobs:
         with:
           name: DeadOps-PS5-1440
           path: repo/deadops-ps5/payload/deadops-ps5.elf
-
