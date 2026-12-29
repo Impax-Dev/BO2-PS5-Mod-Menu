@@ -1,0 +1,17 @@
+name: Build DeadOps-PS5
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/ps5-payload-dev/sdk:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Payload
+        run: |
+          cd deadops-ps5/payload
+          make
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeadOps-PS5-1440
+          path: deadops-ps5/payload/*.elf
