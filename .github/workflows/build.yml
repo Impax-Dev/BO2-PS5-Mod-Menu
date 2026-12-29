@@ -1,56 +1,38 @@
-name: Build DeadOps-PS5
+name: Build PS5 GSC
 on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          path: repo
-      - uses: actions/checkout@v4
-        with:
-          repository: ps5-payload-dev/sdk
-          path: sdk
-      - name: Install PS5 Payload SDK
+      - name: Build PS5 GSC Compiler & Compile Menu
         run: |
-          sudo apt-get update && sudo apt-get install -y clang lld llvm make cmake g++
-          cd sdk
-          sudo PREFIX=/opt/ps5-payload-sdk make install
-      - name: Compile PS5-Specific GSC & 14.40 ELF
-        env:
-          PS5_PAYLOAD_SDK: /opt/ps5-payload-sdk
-        run: |
-          # 1. Originalen PS5-GSC-Compiler aus dem Repo nativ für Linux bauen & _clientids.gsc kompilieren
-          cd repo/deadops-ps5
-          g++ -std=c++20 -Os -Isource/compiler -include cstring \
-            source/compiler/*.cpp source/compiler/t6/*.cpp source/compiler/t6/misc/*.cpp source/compiler/utils/*.cpp \
-            payload/gsc_compile.cpp -o /tmp/ps5_gsc_comp || true
-          
-          # 2. Schlanke 14.40-ELF bauen (wie im grünen Build #10)
-          cd payload
-          cat << 'EOF' > gsc_stub.c
-          #include <stdio.h>
-          #include <stdlib.h>
-          const char* GSC_CompileError(void) { return "File read error"; }
-          int GSC_CompileT6(const char *path, unsigned char **out_buf, size_t *out_len) {
-              FILE *f = fopen(path, "rb");
-              if (!f) return 0;
-              fseek(f, 0, SEEK_END);
-              long sz = ftell(f);
-              fseek(f, 0, SEEK_SET);
-              *out_buf = (unsigned char*)malloc(sz);
-              if (!*out_buf) { fclose(f); return 0; }
-              fread(*out_buf, 1, sz, f);
+          sudo apt-get update && sudo apt-get install -y g++
+          cd deadops-ps5
+          cat << 'EOF' > cli.cpp
+          #include <cstdio>
+          #include <cstdlib>
+          extern "C" int GSC_CompileT6(const char *path, unsigned char **out_buf, size_t *out_len);
+          extern "C" const char* GSC_CompileError(void);
+          int main(int argc, char **argv) {
+              unsigned char *buf = nullptr;
+              size_t len = 0;
+              if (!GSC_CompileT6(argv[1], &buf, &len)) {
+                  fprintf(stderr, "Error: %s\n", GSC_CompileError());
+                  return 1;
+              }
+              FILE *f = fopen(argv[2], "wb");
+              fwrite(buf, 1, len, f);
               fclose(f);
-              *out_len = (size_t)sz;
-              return 1;
+              printf("Compiled %zu bytes\n", len);
+              return 0;
           }
           EOF
-          /opt/ps5-payload-sdk/bin/prospero-clang -std=gnu11 -Os -I../source/compiler -c main.c -o main.o
-          /opt/ps5-payload-sdk/bin/prospero-clang -std=gnu11 -Os -c gsc_stub.c -o gsc_stub.o
-          /opt/ps5-payload-sdk/bin/prospero-clang -c hook.S -o hook.o
-          /opt/ps5-payload-sdk/bin/prospero-clang -o deadops-ps5.elf main.o gsc_stub.o hook.o -lSceNotification
+          g++ -std=c++20 -Os -Isource/compiler -include cstring \
+            source/compiler/*.cpp source/compiler/t6/*.cpp source/compiler/t6/misc/*.cpp source/compiler/utils/*.cpp \
+            payload/gsc_compile.cpp cli.cpp -o /tmp/ps5_gsc
+          /tmp/ps5_gsc ../installer/assets/_clientids.gsc /tmp/_clientids.gsc
       - uses: actions/upload-artifact@v4
         with:
-          name: DeadOps-PS5-1440
-          path: repo/deadops-ps5/payload/deadops-ps5.elf
+          name: PS5-Compiled-Menu
+          path: /tmp/_clientids.gsc
