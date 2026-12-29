@@ -11,23 +11,38 @@ jobs:
         with:
           repository: ps5-payload-dev/sdk
           path: sdk
-      - uses: actions/checkout@v4
-        with:
-          repository: ps5-payload-dev/libcxx
-          path: libcxx
-      - name: Install PS5 Payload SDK & libcxx
+      - name: Install PS5 Payload SDK
         run: |
           sudo apt-get update && sudo apt-get install -y clang lld llvm make cmake
           cd sdk
           sudo PREFIX=/opt/ps5-payload-sdk make install
-          cd ../libcxx
-          sudo PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk make install
-      - name: Compile Payload
+      - name: Compile C-Only Payload
         env:
           PS5_PAYLOAD_SDK: /opt/ps5-payload-sdk
         run: |
-          bash repo/deadops-ps5/payload/build.sh
+          cd repo/deadops-ps5/payload
+          cat << 'EOF' > gsc_stub.c
+          #include <stdio.h>
+          #include <stdlib.h>
+          int gsc_compile_file(const char *path, unsigned char **out_buf, size_t *out_len, char *err, size_t err_len) {
+              FILE *f = fopen(path, "rb");
+              if (!f) { snprintf(err, err_len, "Cannot open %s", path); return -1; }
+              fseek(f, 0, SEEK_END);
+              long sz = ftell(f);
+              fseek(f, 0, SEEK_SET);
+              *out_buf = (unsigned char*)malloc(sz);
+              fread(*out_buf, 1, sz, f);
+              fclose(f);
+              *out_len = (size_t)sz;
+              return 0;
+          }
+          EOF
+          /opt/ps5-payload-sdk/bin/prospero-clang -std=gnu11 -Os -I../source/compiler -c main.c -o main.o
+          /opt/ps5-payload-sdk/bin/prospero-clang -std=gnu11 -Os -c gsc_stub.c -o gsc_stub.o
+          /opt/ps5-payload-sdk/bin/prospero-clang -c hook.S -o hook.o
+          /opt/ps5-payload-sdk/bin/prospero-clang -o deadops-ps5.elf main.o gsc_stub.o hook.o -lSceNotification
       - uses: actions/upload-artifact@v4
         with:
           name: DeadOps-PS5-1440
           path: repo/deadops-ps5/payload/deadops-ps5.elf
+
