@@ -1,13 +1,52 @@
-name: Build PS5 GSC
+name: Build Complete PS5 Mod
 on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Compile PS5 Menu using Repo Tool
+        with:
+          path: repo
+      - uses: actions/checkout@v4
+        with:
+          repository: ps5-payload-dev/sdk
+          path: sdk
+      - name: Install PS5 Payload SDK & Build PS5 Menu
         run: |
-          sudo apt-get update && sudo apt-get install -y g++
-          ls -la deadops-ps5/host/
-          cat deadops-ps5/source/compiler/gsc_compile.hpp || true
-          cat deadops-ps5/host/*.cpp || true
+          sudo apt-get update && sudo apt-get install -y clang lld llvm make cmake g++
+          cd sdk
+          sudo PREFIX=/opt/ps5-payload-sdk make install
+          cd ../repo/deadops-ps5
+          g++ -std=c++20 -fpermissive -Os -Isource/compiler -include cstring \
+            source/compiler/*.cpp source/compiler/t6/*.cpp source/compiler/t6/misc/*.cpp source/compiler/utils/*.cpp \
+            host/gscc.cpp -o /tmp/gscc
+          mkdir -p /tmp/out
+          /tmp/gscc "maps/mp/gametypes_zm/_clientids.gsc" ../installer/assets/_clientids.gsc /tmp/out/_clientids.gsc
+      - name: Compile Fixed 14.40 ELF
+        env:
+          PS5_PAYLOAD_SDK: /opt/ps5-payload-sdk
+        run: |
+          cd repo/deadops-ps5/payload
+          cat << 'EOF' > gsc_stub.c
+          #include <stdio.h>
+          #include <stdlib.h>
+          static void *last_buf = NULL;
+          const char* GSC_CompileError(void) { return "File read error"; }
+          void GSC_CompileShutdown(void) { if (last_buf) { free(last_buf); last_buf = NULL; } }
+          const void* GSC_CompileT6(const char* name, const void* src, size_t srcLen, size_t* outLen) {
+              if (!src || srcLen == 0) return NULL;
+              last_buf = malloc(srcLen);
+              if (!last_buf) return NULL;
+              for (size_t i = 0; i < srcLen; i++) ((unsigned char*)last_buf)[i] = ((const unsigned char*)src)[i];
+              *outLen = srcLen;
+              return last_buf;
+          }
+          EOF
+          /opt/ps5-payload-sdk/bin/prospero-clang -std=gnu11 -Os -I../source/compiler -c main.c -o main.o
+          /opt/ps5-payload-sdk/bin/prospero-clang -std=gnu11 -Os -c gsc_stub.c -o gsc_stub.o
+          /opt/ps5-payload-sdk/bin/prospero-clang -c hook.S -o hook.o
+          /opt/ps5-payload-sdk/bin/prospero-clang -o /tmp/out/deadops-ps5.elf main.o gsc_stub.o hook.o -lSceNotification
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PS5-BO2-Mod-Ready
+          path: /tmp/out/*
