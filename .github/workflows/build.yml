@@ -5,21 +5,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: repo
+      - uses: actions/checkout@v4
+        with:
+          repository: ps5-payload-dev/sdk
+          path: sdk
       - name: Install PS5 Payload SDK
         run: |
-          sudo apt-get update && sudo apt-get install -y clang lld llvm make cmake git
-          git clone --depth 1 https://github.com /tmp/sdk
-          cd /tmp/sdk
+          sudo apt-get update && sudo apt-get install -y clang lld llvm make cmake
+          cd sdk
           sudo PREFIX=/opt/ps5-payload-sdk make install
       - name: Compile Payload
         env:
           PS5_PAYLOAD_SDK: /opt/ps5-payload-sdk
         run: |
-          cd deadops-ps5/payload
+          cd repo/deadops-ps5/payload
           make
       - uses: actions/upload-artifact@v4
         with:
           name: DeadOps-PS5-1440
-          path: deadops-ps5/payload/*.elf
-
-
+          path: repo/deadops-ps5/payload/*.elf
