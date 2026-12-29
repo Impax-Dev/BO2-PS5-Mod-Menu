@@ -13,9 +13,10 @@ jobs:
           path: sdk
       - name: Install PS5 Payload SDK
         run: |
-          sudo apt-get update && sudo apt-get install -y clang lld llvm make cmake
+          sudo apt-get update && sudo apt-get install -y clang lld llvm make cmake libc++-dev libc++abi-dev
           cd sdk
           sudo PREFIX=/opt/ps5-payload-sdk make install
+          sudo PREFIX=/opt/ps5-payload-sdk make -C libcxx install || true
       - name: Compile Payload
         env:
           PS5_PAYLOAD_SDK: /opt/ps5-payload-sdk
