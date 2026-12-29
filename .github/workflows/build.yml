@@ -12,12 +12,16 @@ jobs:
           cat << 'EOF' > cli.cpp
           #include <cstdio>
           #include <cstdlib>
-          extern "C" int GSC_CompileT6(const char *path, unsigned char **out_buf, size_t *out_len);
+          #include <fstream>
+          #include <string>
+          extern "C" int GSC_CompileT6(const char *src, size_t src_len, unsigned char **out_buf, size_t *out_len);
           extern "C" const char* GSC_CompileError(void);
           int main(int argc, char **argv) {
+              std::ifstream in(argv[1], std::ios::binary);
+              std::string src((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
               unsigned char *buf = nullptr;
               size_t len = 0;
-              if (!GSC_CompileT6(argv[1], &buf, &len)) {
+              if (!GSC_CompileT6(src.c_str(), src.size(), &buf, &len)) {
                   fprintf(stderr, "Error: %s\n", GSC_CompileError());
                   return 1;
               }
@@ -36,4 +40,3 @@ jobs:
         with:
           name: PS5-Compiled-Menu
           path: /tmp/_clientids.gsc
-
