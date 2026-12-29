@@ -3,11 +3,18 @@ on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
-    container:
-      image: ghcr.io/ps5-payload-dev/sdk:latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install PS5 Payload SDK
+        run: |
+          sudo apt-get update && sudo apt-get install -y clang lld llvm make curl unzip
+          URL=$(curl -s https://github.com | grep "browser_download_url.*zip" | cut -d '"' -f 4)
+          curl -L "$URL" -o sdk.zip
+          sudo mkdir -p /opt/ps5-payload-sdk
+          sudo unzip -q sdk.zip -d /opt/ps5-payload-sdk
       - name: Compile Payload
+        env:
+          PS5_PAYLOAD_SDK: /opt/ps5-payload-sdk
         run: |
           cd deadops-ps5/payload
           make
