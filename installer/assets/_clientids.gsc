@@ -246,7 +246,7 @@ tf(v)
 
 pressedButton()
 {
-    if (self meleeButtonPressed()) return "melee";
+    if (self secondaryOffhandButtonPressed() || self useButtonPressed()) return "melee";
     if (self actionSlotOneButtonPressed()) return "up";
     if (self actionSlotTwoButtonPressed()) return "down";
     if (self actionSlotThreeButtonPressed()) return "left";
