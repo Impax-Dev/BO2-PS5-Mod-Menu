@@ -2,7 +2,12 @@
   <img src="installer/sce_sys/icon0.png" width="160" alt="BO2 Mod Installer icon">
 </p>
 
-# BO2 PS5 Mod Menu
+# BO2 PS5 Mod Menu v1.2 for PS5 Firmware 14.XX
+Tested on 14.40
+
+All Credits goes to 
+TheRealRetro
+https://github.com/TheRealRetro
 
 A mod menu for **Call of Duty: Black Ops II Zombies** on a jailbroken **PS5**, running on the
 native PS5 build of the game (`PPSA34502`, **version 01.010.000** only). It comes as a home-screen
